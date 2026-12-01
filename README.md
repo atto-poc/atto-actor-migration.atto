@@ -46,3 +46,28 @@ Move a counter actor while queued messages remain; reconcile its state and order
 
 Suggested layout (adapt to existing code): `src/` domain and adapters, `tests/` fixtures and negative cases, `formal/` models and assumptions, `bench/` pinned workloads, `docs/` architecture and evidence. See [application conformance](https://github.com/atto-poc/atto-poc-conformance) and [Atto specification](https://github.com/atto-lang/atto-spec).
 <!-- /atto-poc-roadmap-v1 -->
+
+<!-- atto-poc-implementation-v2 -->
+## Detailed implementation design (proposed)
+
+### Component ownership and interfaces
+Epoch directory; source and destination actors; serialized snapshot; handoff queue; commit coordinator. Define typed operations and explicit success/error results; keep mutable domain state actor-local. Interfaces are planned, not claims of existing APIs.
+
+### Implementation algorithm and sequencing
+Implement Prepare → Freeze → Install → Commit/Abort. Freeze only at a safe point without live borrows; transfer schema-versioned state and bounded messages with sequence IDs. Publish new epoch atomically; destination deduplicates and source forwards or rejects stale epoch.
+
+### Reproducible acceptance scenario
+Send 100 sequenced increments, pause at 40, migrate, drain queue and compare counter and sequence log to non-migrating reference. Inject failure before install, before commit and after commit; reject duplicate migration.
+
+### Formal verification obligations
+Model ownership epochs and irreversible commit boundary; check at most one active writer and conservation of acknowledged messages, with liveness conditioned on recovery. Record the state space, fairness and failure assumptions, solver version, and counterexample traces. Model checking does not certify the compiled implementation without refinement evidence.
+
+### Performance experiment
+Measure freeze time, handoff latency, bytes transferred and queue bound. Compare against a deterministic single-process baseline using identical inputs; report raw samples, warmup, resource ceilings and exact source/compiler hashes.
+
+### Delivery gates
+- P1: implement a pure deterministic Atto fixture with a failing negative test and a package entry point.
+- P2: connect the actual actor/runtime adapter and run the scenario above; no host-only substitution.
+- P3: add fault injection and bounded formal checks; qualify applicable backends independently, then publish AOT/zero-guest-GC evidence only when measured.
+- Record unsupported capabilities in canonical compiler/runtime issues. Existing README status remains authoritative.
+<!-- /atto-poc-implementation-v2 -->
